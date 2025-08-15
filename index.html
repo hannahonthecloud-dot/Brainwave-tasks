@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LuxeLoft — Minimal E-Commerce Demo</title>
+  <meta name="description" content="LuxeLoft: discover timeless essentials in a clean, modern shopping experience." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><rect width=%22128%22 height=%22128%22 rx=%2220%22 fill=%22%230A0A0A%22/><text x=%2250%25%22 y=%2258%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2272%22 fill=%22white%22>L</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Paystack Inline JS -->
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar{display:none}
+    .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+  </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900">
+  <!-- Header -->
+  <header class="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-neutral-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-2xl bg-black text-white grid place-items-center font-semibold">L</div>
+        <span class="font-semibold tracking-tight">LuxeLoft</span>
+      </div>
+
+      <div class="flex-1"></div>
+
+      <!-- Search -->
+      <label class="relative hidden sm:block" aria-label="Search products">
+        <input id="searchInput" class="w-72 rounded-xl border border-neutral-300 px-10 py-2 outline-none focus:ring-2 focus:ring-black/10"
+               placeholder="Search products…" />
+        <svg class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m21 21-4.3-4.3m0-6.2a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/>
+        </svg>
+      </label>
+
+      <!-- Cart Button -->
+      <button id="cartBtn" class="relative ml-2 rounded-xl border border-neutral-300 px-3 py-2 hover:bg-neutral-100 focus:ring-2 focus:ring-black/10"
+              aria-haspopup="dialog" aria-controls="cartPanel" aria-expanded="false">
+        <span class="sr-only">Open cart</span>
+        <span class="font-medium">Cart</span>
+        <span id="cartCount" class="absolute -right-2 -top-2 text-xs bg-black text-white rounded-full px-1.5">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="bg-gradient-to-b from-white to-neutral-100">
+    <div class="max-w-6xl mx-auto px-4 py-10 md:py-14 grid md:grid-cols-2 gap-8 items-center">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight">LuxeLoft — Modern essentials, minimal UI.</h1>
+        <p class="mt-3 text-neutral-600">Discover timeless essentials at LuxeLoft. Add items, manage your cart, and enjoy a seamless, elegant shopping experience.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button id="filterAll" class="rounded-xl border border-neutral-300 px-3 py-2 hover:bg-neutral-100">All</button>
+          <button data-cat="Apparel" class="catBtn rounded-xl border border-neutral-300 px-3 py-2 hover:bg-neutral-100">Apparel</button>
+          <button data-cat="Accessories" class="catBtn rounded-xl border border-neutral-300 px-3 py-2 hover:bg-neutral-100">Accessories</button>
+          <button data-cat="Tech" class="catBtn rounded-xl border border-neutral-300 px-3 py-2 hover:bg-neutral-100">Tech</button>
+        </div>
+      </div>
+      <div class="rounded-3xl overflow-hidden shadow-sm">
+        <img src="https://images.unsplash.com/photo-1516387938699-a93567ec168e?q=80&w=1600&auto=format&fit=crop"
+             alt="Minimal product showcase" class="w-full h-64 md:h-80 object-cover">
+      </div>
+    </div>
+  </section>
+
+  <!-- Products -->
+  <main class="max-w-6xl mx-auto px-4 py-10">
+    <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <!-- Cart Drawer -->
+  <div id="cartBackdrop" class="fixed inset-0 bg-black/30 hidden" aria-hidden="true"></div>
+  <aside id="cartPanel" role="dialog" aria-label="Shopping cart"
+         class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl translate-x-full transition-transform">
+    <div class="flex items-center justify-between px-5 py-4 border-b">
+      <h2 class="text-lg font-semibold">Your Cart</h2>
+      <button id="closeCart" class="rounded-lg border border-neutral-300 px-2 py-1 hover:bg-neutral-100">Close</button>
+    </div>
+    <div id="cartItems" class="px-5 py-4 space-y-4 h-[55vh] overflow-y-auto no-scrollbar"></div>
+    <div class="px-5 py-4 border-t space-y-3">
+      <label class="block text-sm">
+        <span class="text-neutral-700">Email for receipt (required)</span>
+        <input id="emailInput" type="email" required placeholder="you@example.com"
+               class="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 outline-none focus:ring-2 focus:ring-black/10" />
+      </label>
+      <div class="flex justify-between text-sm">
+        <span class="text-neutral-600">Subtotal</span>
+        <span id="cartSubtotal" class="font-medium">₦0</span>
+      </div>
+      <button id="checkoutBtn" class="w-full rounded-xl bg-black text-white py-3 font-medium hover:opacity-90">Pay with Paystack</button>
+      <p class="text-xs text-neutral-500">Demo front-end. For production, verify payments server-side.</p>
+    </div>
+    <div aria-live="polite" aria-atomic="true" class="sr-only" id="ariaAnnouncer"></div>
+  </aside>
+
+  <!-- Footer -->
+  <footer class="border-t py-6 text-center text-sm text-neutral-600">
+    © <span id="year"></span> LuxeLoft — Demo shop.
+  </footer>
+
+  <!-- App Script -->
+  <script type="module">
+    const NGN = n => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
+    const $ = sel => document.querySelector(sel);
+    const grid = $('#productsGrid');
+    const cartBtn = $('#cartBtn'), cartPanel = $('#cartPanel'), cartBackdrop = $('#cartBackdrop');
+    const closeCart = $('#closeCart'), countBadge = $('#cartCount'), subtotalEl = $('#cartSubtotal');
+    const searchInput = $('#searchInput'); const filterAll = $('#filterAll'); const ariaAnnouncer = $('#ariaAnnouncer');
+    const emailInput = $('#emailInput');
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // 12 products with images
+    const products = [
+      // Apparel
+      {id:'tee',     name:'Luxe Tee',            price:9500,  cat:'Apparel',    img:'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?q=80&w=415&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      {id:'hoodie',  name:'Zip Hoodie',          price:24500, cat:'Apparel',    img:'https://images.unsplash.com/photo-1742548473532-f814646349f9?q=80&w=580&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      {id:'polo',    name:'Classic Polo',        price:16500, cat:'Apparel',    img:'https://picsum.photos/id/1005/1200/800'},
+      {id:'joggers', name:'Everyday Joggers',    price:22000, cat:'Apparel',    img:'https://images.unsplash.com/photo-1580906853305-5702e648164e?q=80&w=774&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      // Accessories
+      {id:'cap',     name:'Minimal Cap',         price:6500,  cat:'Accessories', img:'https://images.unsplash.com/photo-1543087903-1ac2ec7aa8c5?q=80&w=1200&auto=format&fit=crop'},
+      {id:'mug',     name:'Ceramic Mug',         price:4800,  cat:'Accessories', img:'https://plus.unsplash.com/premium_photo-1714675739369-7f00f4544416?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      {id:'tote',    name:'Canvas Tote',         price:7800,  cat:'Accessories', img:'https://images.unsplash.com/photo-1578237493287-8d4d2b03591a?q=80&w=326&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      {id:'shades',  name:'Sleek Sunglasses',    price:19500, cat:'Accessories', img:'https://images.unsplash.com/photo-1511499767150-a48a237f0083?q=80&w=580&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      // Tech
+      {id:'buds',    name:'True Wireless Buds',  price:42000, cat:'Tech',        img:'https://images.unsplash.com/photo-1711567008221-4a85cb7acc70?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      {id:'kb',      name:'Compact Keyboard',    price:36500, cat:'Tech',        img:'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=1200&auto=format&fit=crop'},
+      {id:'stand',   name:'Aluminum Phone Stand',price:9000,  cat:'Tech',        img:'https://images.unsplash.com/photo-1553556135-009e5858adce?q=80&w=464&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'},
+      {id:'hub',     name:'USB-C 6-in-1 Hub',    price:28500, cat:'Tech',        img:"USB-C 6-in-1 Hub.png"},
+    ];
+
+    // State
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    const save = () => localStorage.setItem('cart', JSON.stringify(cart));
+    const announce = msg => { ariaAnnouncer.textContent = ''; setTimeout(()=>ariaAnnouncer.textContent = msg, 10); }
+
+    // Render products
+    function renderProducts(list = products) {
+      grid.innerHTML = list.map(p => `
+        <div class="group bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm hover:shadow-md transition">
+          <div class="aspect-[4/3] overflow-hidden"><img src="${p.img}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-[1.02] transition"></div>
+          <div class="p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="font-semibold">${p.name}</h3>
+                <p class="text-sm text-neutral-500">${p.cat}</p>
+              </div>
+              <div class="font-medium">${NGN(p.price)}</div>
+            </div>
+            <button data-id="${p.id}" class="addBtn mt-4 w-full rounded-xl bg-black text-white py-2.5 hover:opacity-90">Add to cart</button>
+          </div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.addBtn').forEach(btn => btn.addEventListener('click', e => {
+        const id = e.currentTarget.getAttribute('data-id');
+        const item = cart.find(i => i.id === id);
+        if (item) item.qty += 1; else cart.push({ id, qty: 1 });
+        save(); updateUI();
+        const p = products.find(x => x.id === id);
+        announce(`${p.name} added to cart`);
+      }));
+    }
+
+    // Render cart
+    function renderCart() {
+      const items = cart.map(ci => {
+        const p = products.find(x => x.id === ci.id);
+        return {...p, qty: ci.qty, total: p.price * ci.qty};
+      });
+      const html = items.length ? items.map(i => `
+        <div class="flex gap-3">
+          <img src="${i.img}" alt="${i.name}" class="w-16 h-16 rounded-lg object-cover">
+          <div class="flex-1">
+            <div class="flex justify-between">
+              <div>
+                <p class="font-medium">${i.name}</p>
+                <p class="text-xs text-neutral-500">${i.cat}</p>
+              </div>
+              <button class="text-xs text-neutral-500 hover:underline removeBtn" data-id="${i.id}">Remove</button>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <button class="qtyBtn rounded-lg border px-2" data-id="${i.id}" data-d="-1" aria-label="Decrease quantity">-</button>
+                <span aria-live="polite">${i.qty}</span>
+                <button class="qtyBtn rounded-lg border px-2" data-id="${i.id}" data-d="1" aria-label="Increase quantity">+</button>
+              </div>
+              <div class="font-medium">${NGN(i.total)}</div>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<p class="text-sm text-neutral-600">Your cart is empty.</p>';
+      $('#cartItems').innerHTML = html;
+
+      document.querySelectorAll('.qtyBtn').forEach(b => b.addEventListener('click', e => {
+        const id = e.currentTarget.dataset.id; const d = Number(e.currentTarget.dataset.d);
+        const it = cart.find(x => x.id === id); if (!it) return;
+        it.qty = Math.max(1, it.qty + d); save(); updateUI();
+      }));
+      document.querySelectorAll('.removeBtn').forEach(b => b.addEventListener('click', e => {
+        const id = e.currentTarget.dataset.id; cart = cart.filter(x => x.id !== id); save(); updateUI();
+        const p = products.find(x => x.id === id); announce(`${p.name} removed from cart`);
+      }));
+      const subtotal = items.reduce((s, n) => s + n.total, 0);
+      subtotalEl.textContent = NGN(subtotal);
+    }
+
+    function updateUI() {
+      countBadge.textContent = cart.reduce((s,i) => s + i.qty, 0);
+      renderCart();
+    }
+
+    // Open/Close cart
+    const openCart = () => { cartPanel.classList.remove('translate-x-full'); cartBackdrop.classList.remove('hidden'); cartBtn.setAttribute('aria-expanded','true'); }
+    const closeCartFn = () => { cartPanel.classList.add('translate-x-full'); cartBackdrop.classList.add('hidden'); cartBtn.setAttribute('aria-expanded','false'); }
+    cartBtn.addEventListener('click', openCart); closeCart.addEventListener('click', closeCartFn); cartBackdrop.addEventListener('click', closeCartFn);
+
+    // Search and filter
+    searchInput?.addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      const list = products.filter(p => p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      renderProducts(list);
+    });
+    filterAll.addEventListener('click', () => renderProducts(products));
+    document.querySelectorAll('.catBtn').forEach(btn => btn.addEventListener('click', e => {
+      const cat = e.currentTarget.getAttribute('data-cat'); renderProducts(products.filter(p => p.cat === cat));
+    }));
+
+    // --- Paystack Checkout ---
+    function payWithPaystack(amount, email) {
+      let handler = PaystackPop.setup({
+        key: 'pk_live_ac648915ed609031a9a7691fb93da208739e472b',
+        email: email,
+        amount: amount * 100, 
+        currency: 'NGN',
+        ref: 'TEST-' + Math.floor((Math.random() * 1000000000) + 1),
+        callback: function(response) {
+          alert('Payment complete! Reference: ' + response.reference);
+        },
+        onClose: function() {
+          alert('Payment window closed.');
+        }
+      });
+      handler.openIframe();
+    }
+
+
+    document.getElementById('checkoutBtn').addEventListener('click', () => {
+      // Calculate subtotal
+      const items = cart.map(ci => {
+        const p = products.find(x => x.id === ci.id);
+        return {...p, qty: ci.qty, total: p.price * ci.qty};
+      });
+      const subtotal = items.reduce((s, n) => s + n.total, 0);
+      const email = (emailInput?.value || '').trim();
+
+      if (!items.length) { alert('Your cart is empty.'); return; }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Enter a valid email.'); emailInput?.focus(); return; }
+
+      payWithPaystack(subtotal, email);
+    });
+
+    // Init
+    renderProducts(products); updateUI();
+  </script>
+</body>
+</html>
